@@ -2,7 +2,7 @@ import logoImg from "../assets/logo.png";
 import { cn } from "../utils/cn";
 
 /** Endless Minesweeper logo mark. */
-export function MineIcon({ className }: { className?: string }) {
+export function MineIcon({ className }) {
   return (
     <img
       src={logoImg}

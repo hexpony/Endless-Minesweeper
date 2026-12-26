@@ -1,13 +1,9 @@
 import { Flag, Gamepad2, Hand, Heart, Keyboard, Move, MousePointerClick, Sparkles, X, ZoomIn } from "lucide-react";
-import type { ReactNode } from "react";
+
 import { sfx } from "../game/audio";
 import { Modal } from "./Modal";
 
-interface Props {
-  onClose: () => void;
-}
-
-function Item({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function Item({ icon, title, children }) {
   return (
     <div className="lcd-well flex items-start gap-3 rounded-[5px] p-3">
       <div
@@ -24,7 +20,7 @@ function Item({ icon, title, children }: { icon: ReactNode; title: string; child
   );
 }
 
-export function HelpModal({ onClose }: Props) {
+export function HelpModal({ onClose }) {
   const close = () => {
     sfx.click();
     onClose();

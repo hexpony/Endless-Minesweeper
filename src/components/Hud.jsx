@@ -9,13 +9,13 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import type { Game, Snapshot } from "../game/game";
+import { useEffect, useState } from "react";
+
 import { cn } from "../utils/cn";
 import { fmtNum, fmtTime } from "../utils/format";
 import { MineIcon } from "./Logo";
 
-function useElapsed(game: Game, running: boolean, status: Snapshot["status"]) {
+function useElapsed(game, running, status) {
   const [ms, setMs] = useState(() => game.elapsed());
   useEffect(() => {
     setMs(game.elapsed());
@@ -32,13 +32,9 @@ function Stat({
   value,
   badge,
   className,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-  badge?: string;
-  className?: string;
-}) {
+}
+
+) {
   return (
     <div className={cn("flex shrink-0 items-center gap-1.5 sm:gap-2", className)} title={label}>
       <span className="text-muted" aria-hidden="true">
@@ -61,11 +57,11 @@ function Stat({
   );
 }
 
-const Divider = ({ className }: { className?: string }) => (
+const Divider = ({ className }) => (
   <div className={cn("h-5 w-px shrink-0 bg-[#2e333d] sm:h-6", className)} aria-hidden="true" />
 );
 
-export function StatsBar({ game, snap }: { game: Game; snap: Snapshot }) {
+export function StatsBar({ game, snap }) {
   const ms = useElapsed(game, snap.running, snap.status);
   const beating = snap.score > 0 && snap.score >= snap.best;
   return (
@@ -139,21 +135,13 @@ export function StatsBar({ game, snap }: { game: Game; snap: Snapshot }) {
   );
 }
 
-interface ButtonsProps {
-  muted: boolean;
-  onToggleMute: () => void;
-  onCenter: () => void;
-  onPause: () => void;
-  disablePause?: boolean;
-}
-
 export function HudButtons({
   muted,
   onToggleMute,
   onCenter,
   onPause,
   disablePause,
-}: ButtonsProps) {
+}) {
   return (
     <div className="flex shrink-0 gap-1.5 sm:gap-2">
       <button

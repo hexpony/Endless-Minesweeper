@@ -1,19 +1,10 @@
 import { Check, Copy, HelpCircle, Home, Play, RefreshCw, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { sfx } from "../game/audio";
-import type { Game } from "../game/game";
+
 import { cn } from "../utils/cn";
 import { Modal } from "./Modal";
 import { SettingsPanel } from "./SettingsModal";
-
-interface Props {
-  game: Game;
-  onResume: () => void;
-  onHelp: () => void;
-  onNewRound: () => void;
-  onRetrySeed: () => void;
-  onMenu: () => void;
-}
 
 export function PauseModal({
   game,
@@ -22,8 +13,8 @@ export function PauseModal({
   onNewRound,
   onRetrySeed,
   onMenu,
-}: Props) {
-  const [tab, setTab] = useState<"game" | "settings">("game");
+}) {
+  const [tab, setTab] = useState("game");
   const [copied, setCopied] = useState(false);
   const d = game.difficulty;
 

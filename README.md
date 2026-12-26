@@ -115,7 +115,7 @@ Higher numbered tiles and difficulty multipliers award more points. The minimap 
 
 ## Development
 
-Built with React, TypeScript, Vite, Tailwind CSS, HTML5 Canvas, Web Audio API, and IndexedDB.
+Built with React, JavaScript, Vite, Tailwind CSS, HTML5 Canvas, Web Audio API, and IndexedDB.
 
 ```bash
 npm install

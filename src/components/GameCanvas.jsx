@@ -1,31 +1,10 @@
-import { memo, useEffect, useRef, type MutableRefObject } from "react";
+import { memo, useEffect, useRef } from "react";
 import { sfx } from "../game/audio";
-import type { Camera } from "../game/camera";
+
 import { defaultCellSize, minCellSize } from "../game/config";
-import type { Game } from "../game/game";
-import { EffectsPool, renderWorld, type PressIndicator } from "../game/renderer";
+
+import { renderWorld } from "../game/renderer";
 import { REVEALED } from "../game/world";
-
-export type Tool = "dig" | "flag";
-export type Cell = { x: number; y: number };
-
-interface Props {
-  game: Game;
-  camera: Camera;
-  tool: Tool;
-  inputEnabled: boolean;
-  coarse: boolean;
-  longPressMs: number;
-  haptics: boolean;
-  highContrast: boolean;
-  reduceMotion: boolean;
-  hoverRef: MutableRefObject<Cell | null>;
-  effects: EffectsPool;
-  onHoverChange: () => void;
-  onPauseRequest: () => void;
-}
-
-type Mode = "idle" | "press" | "pan" | "pinch";
 
 const MOUSE_DRAG_THRESHOLD = 5;
 const TOUCH_DRAG_THRESHOLD = 10;
@@ -44,9 +23,9 @@ function GameCanvasImpl({
   effects,
   onHoverChange,
   onPauseRequest,
-}: Props) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+}) {
+  const wrapRef = useRef(null);
+  const canvasRef = useRef(null);
 
   const live = useRef({
     tool,
@@ -85,9 +64,9 @@ function GameCanvasImpl({
   }, [camera, highContrast, reduceMotion]);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
-    const wrap = wrapRef.current!;
-    const ctx = canvas.getContext("2d")!;
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    const ctx = canvas.getContext("2d");
     let dpr = 1;
     let raf = 0;
     let disposed = false;
@@ -114,14 +93,14 @@ function GameCanvasImpl({
       .catch(() => undefined);
 
     // ---------- input state ----------
-    const pointers = new Map<number, { x: number; y: number }>();
+    const pointers = new Map();
     const mouse = { x: 0, y: 0, inside: false };
-    const keys = new Set<string>();
-    let cursor: Cell | null = null;
-    let activePress: { x: number; y: number; startAt: number; isTouch: boolean } | null = null;
+    const keys = new Set();
+    let cursor = null;
+    let activePress = null;
     let spaceDown = false;
     let fast = false;
-    let mode: Mode = "idle";
+    let mode = "idle";
     let button = 0;
     let pointerType = "mouse";
     let startX = 0;
@@ -136,7 +115,7 @@ function GameCanvasImpl({
 
     // Gamepad state
     let lastGpMove = 0;
-    let prevGpButtons: boolean[] = [];
+    let prevGpButtons = [];
 
     const setCursorStyle = () => {
       if (!live.current.inputEnabled) canvas.style.cursor = "default";
@@ -146,16 +125,16 @@ function GameCanvasImpl({
     };
     setCursorStyle();
 
-    const local = (e: PointerEvent | WheelEvent) => {
+    const local = (e) => {
       const r = canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
 
-    const doFlag = (x: number, y: number) => game.toggleFlag(x, y);
-    const doDig = (x: number, y: number) => game.reveal(x, y);
+    const doFlag = (x, y) => game.toggleFlag(x, y);
+    const doDig = (x, y) => game.reveal(x, y);
 
     /** Primary action for tap / left click. */
-    const primary = (sx: number, sy: number) => {
+    const primary = (sx, sy) => {
       const c = camera.screenToCell(sx, sy);
       if (live.current.tool === "flag" && game.world.getState(c.x, c.y) !== REVEALED) {
         doFlag(c.x, c.y);
@@ -165,7 +144,7 @@ function GameCanvasImpl({
     };
 
     /** Secondary action: right-click always toggles flag; touch long-press toggles flag safely (never digs in Flag mode!). */
-    const secondary = (sx: number, sy: number) => {
+    const secondary = (sx, sy) => {
       const c = camera.screenToCell(sx, sy);
       doFlag(c.x, c.y);
     };
@@ -179,7 +158,7 @@ function GameCanvasImpl({
       }
     };
 
-    const moveTileCursor = (dx: number, dy: number) => {
+    const moveTileCursor = (dx, dy) => {
       if (!cursor) {
         cursor = { x: Math.floor(camera.cx), y: Math.floor(camera.cy) };
       } else {
@@ -189,7 +168,7 @@ function GameCanvasImpl({
       camera.dirty = true;
     };
 
-    const onPointerDown = (e: PointerEvent) => {
+    const onPointerDown = (e) => {
       if (!live.current.inputEnabled) return;
       if (e.pointerType === "mouse" && pointers.has(e.pointerId)) return;
       sfx.unlock();
@@ -240,7 +219,7 @@ function GameCanvasImpl({
       setCursorStyle();
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const onPointerMove = (e) => {
       const p = local(e);
       if (e.pointerType === "mouse") {
         mouse.x = p.x;
@@ -283,7 +262,7 @@ function GameCanvasImpl({
       }
     };
 
-    const onPointerUp = (e: PointerEvent) => {
+    const onPointerUp = (e) => {
       const had = pointers.delete(e.pointerId);
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       if (!had) return;
@@ -311,18 +290,18 @@ function GameCanvasImpl({
       setCursorStyle();
     };
 
-    const onPointerCancel = (e: PointerEvent) => {
+    const onPointerCancel = (e) => {
       pointers.delete(e.pointerId);
       clearLong();
       mode = pointers.size > 0 ? "pan" : "idle";
       setCursorStyle();
     };
 
-    const onPointerLeave = (e: PointerEvent) => {
+    const onPointerLeave = (e) => {
       if (e.pointerType === "mouse") mouse.inside = false;
     };
 
-    const onWheel = (e: WheelEvent) => {
+    const onWheel = (e) => {
       e.preventDefault();
       if (!live.current.inputEnabled) return;
       const p = local(e);
@@ -331,12 +310,12 @@ function GameCanvasImpl({
       camera.zoomAt(p.x, p.y, factor);
     };
 
-    const typing = (t: EventTarget | null) => {
-      const el = t as HTMLElement | null;
+    const typing = (t) => {
+      const el = t ;
       return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
     };
 
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e) => {
       // Fix: never hijack Space or keys when a modal/overlay is open!
       if (!live.current.inputEnabled || typing(e.target)) return;
       sfx.unlock();
@@ -386,7 +365,7 @@ function GameCanvasImpl({
       }
     };
 
-    const onKeyUp = (e: KeyboardEvent) => {
+    const onKeyUp = (e) => {
       fast = e.shiftKey;
       if (e.code === "Space") {
         if (live.current.inputEnabled) e.preventDefault();
@@ -403,7 +382,7 @@ function GameCanvasImpl({
       setCursorStyle();
     };
 
-    const noMenu = (e: Event) => e.preventDefault();
+    const noMenu = (e) => e.preventDefault();
 
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
@@ -422,14 +401,14 @@ function GameCanvasImpl({
     let animating = false;
     let lastInput = live.current.inputEnabled;
 
-    const pollGamepad = (now: number, dt: number) => {
+    const pollGamepad = (now, dt) => {
       const pads = navigator.getGamepads?.();
       if (!pads) return;
-      const gp = pads.find((p): p is Gamepad => !!p && p.connected);
+      const gp = pads.find((p) => !!p && p.connected);
       if (!gp) return;
 
-      const pressed = (idx: number) => !!gp.buttons[idx]?.pressed;
-      const edge = (idx: number) => pressed(idx) && !prevGpButtons[idx];
+      const pressed = (idx) => !!gp.buttons[idx]?.pressed;
+      const edge = (idx) => pressed(idx) && !prevGpButtons[idx];
 
       if (edge(9)) live.current.onPauseRequest();
 
@@ -470,7 +449,7 @@ function GameCanvasImpl({
       prevGpButtons = gp.buttons.map((b) => b.pressed);
     };
 
-    const frame = (now: number) => {
+    const frame = (now) => {
       if (disposed) return;
       const dt = Math.min(64, now - lastTime);
       lastTime = now;
@@ -496,7 +475,7 @@ function GameCanvasImpl({
       }
 
       const hover = hoverRef.current;
-      let nextHover: Cell | null = null;
+      let nextHover = null;
       if (mouse.inside && live.current.inputEnabled && !game.isOver()) {
         nextHover = camera.screenToCell(mouse.x, mouse.y);
       }
@@ -506,7 +485,7 @@ function GameCanvasImpl({
         camera.dirty = true;
       }
 
-      let press: PressIndicator | null = null;
+      let press = null;
       if (activePress) {
         press = {
           x: activePress.x,

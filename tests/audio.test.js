@@ -2,45 +2,45 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 class Gain {
-  ramps: [number, number][] = [];
+  ramps = [];
   gain = {
     value: 1,
-    setTargetAtTime: (value: number) => { this.gain.value = value; },
-    setValueAtTime: (value: number) => { this.gain.value = value; },
-    linearRampToValueAtTime: (value: number, time: number) => { this.ramps.push([value, time]); },
+    setTargetAtTime: (value) => { this.gain.value = value; },
+    setValueAtTime: (value) => { this.gain.value = value; },
+    linearRampToValueAtTime: (value, time) => { this.ramps.push([value, time]); },
     cancelScheduledValues: () => {},
   };
-  connect(node: unknown) { return node; }
+  connect(node) { return node; }
   disconnect() {}
 }
 class Source {
-  buffer: { duration: number } | null = null;
+  buffer = null;
   loop = false;
   playbackRate = { value: 1 };
   stopped = false;
   stopTime = 0;
   offset = 0;
-  connect(node: unknown) { return node; }
+  connect(node) { return node; }
   disconnect() {}
   start(_when = 0, offset = 0) { this.offset = offset; }
   stop(when = 0) { this.stopped = true; this.stopTime = when; }
 }
 class Context {
-  static instance: Context;
+  static instance;
   state = "running";
   currentTime = 0;
   destination = {};
-  gains: Gain[] = [];
-  sources: Source[] = [];
+  gains = [];
+  sources = [];
   decodes = 0;
   delayDecode = false;
-  pending: (() => void)[] = [];
+  pending = [];
   constructor() { Context.instance = this; }
   createGain() { const gain = new Gain(); this.gains.push(gain); return gain; }
   createBufferSource() { const source = new Source(); this.sources.push(source); return source; }
   async decodeAudioData() {
     this.decodes++;
-    if (this.delayDecode) await new Promise<void>((resolve) => this.pending.push(resolve));
+    if (this.delayDecode) await new Promise((resolve) => this.pending.push(resolve));
     return { duration: 42 };
   }
   async resume() { this.state = "running"; }
@@ -48,8 +48,8 @@ class Context {
   async close() { this.state = "closed"; }
 }
 
-const listeners: Record<string, () => void> = {};
-const doc = { hidden: false, addEventListener: (name: string, fn: () => void) => { listeners[name] = fn; } };
+const listeners = {};
+const doc = { hidden: false, addEventListener: (name, fn) => { listeners[name] = fn; } };
 Object.assign(globalThis, {
   window: { AudioContext: Context, localStorage: { getItem: () => null } },
   document: doc,
@@ -127,7 +127,7 @@ test("audio buffers preserve independent controls, mode, tension and lifecycle",
   sfx.reveal(1);
   await flush();
   sfx.reveal(1);
-  assert.ok(ctx.sources.at(-1)!.playbackRate.value > 1);
+  assert.ok(ctx.sources.at(-1).playbackRate.value > 1);
   sfx.muted = true;
   assert.equal(ctx.gains[0].gain.value, 0);
   assert.equal(ctx.gains[2].gain.value, 0);
@@ -140,17 +140,17 @@ test("audio buffers preserve independent controls, mode, tension and lifecycle",
   doc.hidden = true;
   listeners.visibilitychange();
   assert.equal(ctx.state, "suspended");
-  assert.equal(ctx.sources.at(-1)!.stopped, true);
+  assert.equal(ctx.sources.at(-1).stopped, true);
   doc.hidden = false;
   listeners.visibilitychange();
   await flush();
   assert.equal(ctx.state, "running");
-  assert.equal(ctx.sources.at(-1)!.loop, true);
+  assert.equal(ctx.sources.at(-1).loop, true);
   sfx.setMusicVolume(0);
-  assert.equal(ctx.sources.at(-1)!.stopped, true);
+  assert.equal(ctx.sources.at(-1).stopped, true);
   sfx.flag();
   await flush();
-  assert.equal(ctx.sources.at(-1)!.loop, false);
+  assert.equal(ctx.sources.at(-1).loop, false);
   for (const play of [
     () => sfx.click(), () => sfx.reveal(8), () => sfx.reveal(30), () => sfx.chord(),
     () => sfx.unflag(), () => sfx.boom(), () => sfx.gameOver(), () => sfx.win(), () => sfx.record(),
@@ -163,8 +163,8 @@ test("audio buffers preserve independent controls, mode, tension and lifecycle",
   sfx.setMusicMode("over");
   sfx.setMusicVolume(1);
   await flush();
-  assert.equal(ctx.sources.at(-1)!.loop, true);
-  assert.notEqual(ctx.sources.at(-1)!.buffer, menu.buffer);
+  assert.equal(ctx.sources.at(-1).loop, true);
+  assert.notEqual(ctx.sources.at(-1).buffer, menu.buffer);
   sfx.setSfxVolume(0);
   const before = ctx.sources.length;
   sfx.click();

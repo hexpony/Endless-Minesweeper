@@ -1,20 +1,14 @@
 import { Map as MapIcon, X } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sfx } from "../game/audio";
-import type { Camera } from "../game/camera";
+
 import { getBoardPalette } from "../game/config";
-import type { Game } from "../game/game";
+
 import { MINIMAP_CHUNK_PX, renderMinimap } from "../game/renderer";
 import { CHUNK_SIZE } from "../game/world";
 
 const DESKTOP_SIZE = 144;
 const MOBILE_SIZE = 128;
-
-interface Props {
-  game: Game;
-  camera: Camera;
-  highContrast: boolean;
-}
 
 function useCompactViewport() {
   const [compact, setCompact] = useState(
@@ -30,9 +24,9 @@ function useCompactViewport() {
 }
 
 /** Event-driven explored-chunks overview. Collapsible on narrow/mobile viewports; supports tap & drag jump. */
-export function Minimap({ game, camera, highContrast }: Props) {
+export function Minimap({ game, camera, highContrast }) {
   const compact = useCompactViewport();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef(null);
   const [openCompact, setOpenCompact] = useState(false);
   const dragging = useRef(false);
   const size = compact ? MOBILE_SIZE : DESKTOP_SIZE;
@@ -63,7 +57,7 @@ export function Minimap({ game, camera, highContrast }: Props) {
     };
   }, [game, camera, highContrast, size, visible]);
 
-  const jumpAt = (e: ReactPointerEvent<HTMLCanvasElement>, immediate: boolean) => {
+  const jumpAt = (e, immediate) => {
     const r = e.currentTarget.getBoundingClientRect();
     const mx = ((e.clientX - r.left) / r.width) * size;
     const my = ((e.clientY - r.top) / r.height) * size;

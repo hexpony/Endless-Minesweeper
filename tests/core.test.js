@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Camera } from "../src/game/camera.ts";
-import { getDifficulty } from "../src/game/config.ts";
-import { Game } from "../src/game/game.ts";
-import { renderWorld } from "../src/game/renderer.ts";
-import { normalizeSave } from "../src/game/storage.ts";
-import { chunkKey, FLAGGED, HIDDEN, REVEALED, World } from "../src/game/world.ts";
+import { Camera } from "../src/game/camera.js";
+import { getDifficulty } from "../src/game/config.js";
+import { Game } from "../src/game/game.js";
+import { renderWorld } from "../src/game/renderer.js";
+import { normalizeSave } from "../src/game/storage.js";
+import { chunkKey, FLAGGED, HIDDEN, REVEALED, World } from "../src/game/world.js";
 
 test("a revealed tile fades in even with reduced motion", () => {
   const world = new World(1, 0);
   world.flood(0, 0, 100, 0, 1);
   const camera = new Camera();
   camera.resize(96, 96);
-  const fills: number[] = [];
+  const fills = [];
   const ctx = new Proxy({
     globalAlpha: 1,
     fillRect() { fills.push(this.globalAlpha); },
   }, {
     get: (target, key) => Reflect.get(target, key) ?? (() => {}),
-  }) as unknown as CanvasRenderingContext2D;
+  }) ;
   const options = { gameOver: false, explodedAt: null, reduceMotion: true };
   assert.equal(renderWorld(ctx, world, camera, { ...options, now: 190 }), true);
   assert.ok(fills.includes(0.75));

@@ -1,5 +1,4 @@
-import type { Camera } from "./camera";
-import { COLORS, getBoardPalette, type BoardPalette } from "./config";
+import { COLORS, getBoardPalette } from "./config";
 import {
   CHUNK_SIZE,
   EXPLODED,
@@ -7,42 +6,15 @@ import {
   FOG_RADIUS,
   HIDDEN,
   REVEALED,
-  type World,
+
 } from "./world";
 
-export interface PressIndicator {
-  x: number;
-  y: number;
-  progress: number; // 0..1 long-press charge
-  isTouch: boolean;
-}
-
-export interface Particle {
-  wx: number;
-  wy: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  size: number;
-  color: string;
-}
-
-export interface ScorePop {
-  wx: number;
-  wy: number;
-  text: string;
-  life: number;
-  maxLife: number;
-  color: string;
-}
-
 export class EffectsPool {
-  readonly particles: Particle[] = [];
-  readonly pops: ScorePop[] = [];
-  private lastNow = 0;
+  particles = [];
+  pops = [];
+  lastNow = 0;
 
-  spawnBurst(wx: number, wy: number, count: number, color: string, speed = 4.5) {
+  spawnBurst(wx, wy, count, color, speed = 4.5) {
     const max = 90;
     for (let i = 0; i < count; i++) {
       if (this.particles.length >= max) this.particles.shift();
@@ -61,7 +33,7 @@ export class EffectsPool {
     }
   }
 
-  spawnPop(wx: number, wy: number, text: string, color: string) {
+  spawnPop(wx, wy, text, color) {
     if (this.pops.length >= 16) this.pops.shift();
     this.pops.push({
       wx: wx + (Math.random() - 0.5) * 0.25,
@@ -73,7 +45,7 @@ export class EffectsPool {
     });
   }
 
-  step(now: number): boolean {
+  step(now) {
     const dt = this.lastNow ? Math.min(0.05, (now - this.lastNow) / 1000) : 0.016;
     this.lastNow = now;
 
@@ -104,26 +76,13 @@ export class EffectsPool {
   }
 }
 
-export interface RenderOptions {
-  now: number;
-  hover: { x: number; y: number } | null;
-  cursor?: { x: number; y: number } | null;
-  press?: PressIndicator | null;
-  gameOver: boolean;
-  explodedAt: { x: number; y: number; at: number } | null;
-  highContrast?: boolean;
-  reduceMotion?: boolean;
-  effects?: EffectsPool;
-  showStartBeacon?: boolean;
-}
-
 const REVEAL_MS = 180;
 const FLAG_MS = 170;
 const SHOCK_MS = 850;
 const NUM_STR = ["", "1", "2", "3", "4", "5", "6", "7", "8"];
 const FONT_FAMILY = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
-const easeOutBack = (k: number) => {
+const easeOutBack = (k) => {
   const c1 = 1.70158;
   const c3 = c1 + 1;
   const m = k - 1;
@@ -131,13 +90,13 @@ const easeOutBack = (k: number) => {
 };
 
 function drawHiddenTile(
-  ctx: CanvasRenderingContext2D,
-  X: number,
-  Y: number,
-  w: number,
-  h: number,
-  fog: number,
-  pal: BoardPalette,
+  ctx,
+  X,
+  Y,
+  w,
+  h,
+  fog,
+  pal,
 ) {
   ctx.globalAlpha = 0.28 + 0.72 * (fog / (FOG_RADIUS + 1));
   ctx.fillStyle = pal.hidden;
@@ -155,13 +114,13 @@ function drawHiddenTile(
 }
 
 function drawFlag(
-  ctx: CanvasRenderingContext2D,
-  X: number,
-  Y: number,
-  w: number,
-  h: number,
-  pal: BoardPalette,
-  highContrast: boolean,
+  ctx,
+  X,
+  Y,
+  w,
+  h,
+  pal,
+  highContrast,
   scale = 1,
 ) {
   ctx.save();
@@ -191,11 +150,11 @@ function drawFlag(
 }
 
 function drawMine(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
+  ctx,
+  cx,
+  cy,
+  r,
+  color,
 ) {
   if (r >= 3) {
     ctx.strokeStyle = color;
@@ -221,17 +180,17 @@ function drawMine(
 }
 
 function drawCellHighlight(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  x: number,
-  y: number,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  xs: Int32Array,
-  ys: Int32Array,
-  color: string,
+  ctx,
+  world,
+  x,
+  y,
+  x0,
+  y0,
+  x1,
+  y1,
+  xs,
+  ys,
+  color,
   dashed = false,
 ) {
   if (x < x0 || x > x1 || y < y0 || y > y1) return;
@@ -266,11 +225,11 @@ function drawCellHighlight(
 
 /** Draw the visible part of the world. Returns true while animations are running. */
 export function renderWorld(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  cam: Camera,
-  o: RenderOptions,
-): boolean {
+  ctx,
+  world,
+  cam,
+  o,
+) {
   const W = cam.viewW;
   const H = cam.viewH;
   const size = cam.size;
@@ -631,12 +590,12 @@ export const MINIMAP_CHUNK_PX = 5;
 
 /** Overview of explored chunks around the camera. */
 export function renderMinimap(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  cam: Camera,
-  w: number,
-  h: number,
-  palette: BoardPalette = COLORS,
+  ctx,
+  world,
+  cam,
+  w,
+  h,
+  palette = COLORS,
 ) {
   const S = MINIMAP_CHUNK_PX;
   ctx.clearRect(0, 0, w, h);

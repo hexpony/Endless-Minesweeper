@@ -2,16 +2,12 @@ import { History, Trash2, Trophy, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sfx } from "../game/audio";
 import { DIFFICULTIES, getDifficulty } from "../game/config";
-import { clearRuns, listRuns, type RunRecord } from "../game/db";
+import { clearRuns, listRuns } from "../game/db";
 import { loadSave, subscribeSave } from "../game/storage";
 import { fmtNum, fmtTime } from "../utils/format";
 import { Modal } from "./Modal";
 
-interface Props {
-  onClose: () => void;
-}
-
-function fmtDate(ts: number): string {
+function fmtDate(ts) {
   try {
     return new Date(ts).toLocaleDateString(undefined, {
       month: "short",
@@ -24,9 +20,9 @@ function fmtDate(ts: number): string {
   }
 }
 
-export function HistoryModal({ onClose }: Props) {
+export function HistoryModal({ onClose }) {
   const save = useSyncExternalStore(subscribeSave, loadSave);
-  const [runs, setRuns] = useState<RunRecord[]>([]);
+  const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

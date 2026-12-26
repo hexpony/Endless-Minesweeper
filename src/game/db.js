@@ -1,5 +1,3 @@
-import type { CustomDifficulty, DifficultyId } from "./config";
-
 const DB_NAME = "endless-minesweeper-db";
 const DB_VERSION = 1;
 const STORE_STATE = "state";
@@ -7,23 +5,9 @@ const STORE_RUNS = "runs";
 const FALLBACK_RUNS_KEY = "endless-minesweeper:runs:v1";
 const MAX_RUNS = 300;
 
-export interface RunRecord {
-  id?: number;
-  playedAt: number;
-  difficulty: DifficultyId;
-  customDifficulty?: CustomDifficulty;
-  seed: string;
-  score: number;
-  cleared: number;
-  maxDist: number;
-  minesHit: number;
-  durationMs: number;
-  record: boolean;
-}
+let dbPromise = null;
 
-let dbPromise: Promise<IDBDatabase | null> | null = null;
-
-function openDb(): Promise<IDBDatabase | null> {
+function openDb() {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve) => {
@@ -50,14 +34,14 @@ function openDb(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
-export async function dbGetState<T>(key: string): Promise<T | null> {
+export async function dbGetState(key) {
   const db = await openDb();
   if (!db) return null;
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_STATE, "readonly");
       const req = tx.objectStore(STORE_STATE).get(key);
-      req.onsuccess = () => resolve((req.result as { key: string; value: T } | undefined)?.value ?? null);
+      req.onsuccess = () => resolve((req.result )?.value ?? null);
       req.onerror = () => resolve(null);
     } catch {
       resolve(null);
@@ -65,10 +49,10 @@ export async function dbGetState<T>(key: string): Promise<T | null> {
   });
 }
 
-export async function dbPutState<T>(key: string, value: T): Promise<void> {
+export async function dbPutState(key, value) {
   const db = await openDb();
   if (!db) return;
-  await new Promise<void>((resolve) => {
+  await new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_STATE, "readwrite");
       tx.objectStore(STORE_STATE).put({ key, value });
@@ -80,18 +64,18 @@ export async function dbPutState<T>(key: string, value: T): Promise<void> {
   });
 }
 
-function loadFallbackRuns(): RunRecord[] {
+function loadFallbackRuns() {
   try {
     if (typeof localStorage === "undefined") return [];
     const raw = localStorage.getItem(FALLBACK_RUNS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as RunRecord[]) : [];
+    return Array.isArray(parsed) ? (parsed ) : [];
   } catch {
     return [];
   }
 }
 
-function saveFallbackRuns(runs: RunRecord[]) {
+function saveFallbackRuns(runs) {
   try {
     if (typeof localStorage === "undefined") return;
     localStorage.setItem(FALLBACK_RUNS_KEY, JSON.stringify(runs.slice(0, MAX_RUNS)));
@@ -100,14 +84,14 @@ function saveFallbackRuns(runs: RunRecord[]) {
   }
 }
 
-export async function recordRun(run: Omit<RunRecord, "id">): Promise<void> {
+export async function recordRun(run) {
   const db = await openDb();
   if (!db) {
     const list = [{ ...run, id: Date.now() }, ...loadFallbackRuns()].slice(0, MAX_RUNS);
     saveFallbackRuns(list);
     return;
   }
-  await new Promise<void>((resolve) => {
+  await new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_RUNS, "readwrite");
       tx.objectStore(STORE_RUNS).add(run);
@@ -119,19 +103,19 @@ export async function recordRun(run: Omit<RunRecord, "id">): Promise<void> {
   });
 }
 
-export async function listRuns(limit = 50): Promise<RunRecord[]> {
+export async function listRuns(limit = 50) {
   const db = await openDb();
   if (!db) return loadFallbackRuns().slice(0, limit);
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_RUNS, "readonly");
       const idx = tx.objectStore(STORE_RUNS).index("by_playedAt");
-      const out: RunRecord[] = [];
+      const out = [];
       const req = idx.openCursor(null, "prev");
       req.onsuccess = () => {
         const cursor = req.result;
         if (cursor && out.length < limit) {
-          out.push(cursor.value as RunRecord);
+          out.push(cursor.value );
           cursor.continue();
         } else {
           resolve(out);
@@ -144,11 +128,11 @@ export async function listRuns(limit = 50): Promise<RunRecord[]> {
   });
 }
 
-export async function clearRuns(): Promise<void> {
+export async function clearRuns() {
   saveFallbackRuns([]);
   const db = await openDb();
   if (!db) return;
-  await new Promise<void>((resolve) => {
+  await new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_RUNS, "readwrite");
       tx.objectStore(STORE_RUNS).clear();

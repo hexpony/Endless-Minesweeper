@@ -1,14 +1,13 @@
 import { Flag, Minus, Pickaxe, Plus } from "lucide-react";
-import { useEffect, useState, type MutableRefObject, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { sfx } from "../game/audio";
-import type { Camera } from "../game/camera";
+
 import { DEFAULT_CELL } from "../game/config";
 import { cn } from "../utils/cn";
-import type { Cell, Tool } from "./GameCanvas";
 
 /** Dig / Flag segmented switch – decides what a tap or left-click does. */
-export function ToolSwitch({ tool, onChange }: { tool: Tool; onChange: (t: Tool) => void }) {
-  const opt = (id: Tool, label: string, icon: ReactNode, active: string) => (
+export function ToolSwitch({ tool, onChange }) {
+  const opt = (id, label, icon, active) => (
     <button
       type="button"
       role="radio"
@@ -37,8 +36,8 @@ export function ToolSwitch({ tool, onChange }: { tool: Tool; onChange: (t: Tool)
 }
 
 /** Compact zoom controls for touch / narrow mobile viewports. */
-export function MobileZoomControls({ camera }: { camera: Camera }) {
-  const zoom = (f: number) => {
+export function MobileZoomControls({ camera }) {
+  const zoom = (f) => {
     sfx.click();
     camera.zoomAt(camera.viewW / 2, camera.viewH / 2, f);
   };
@@ -71,11 +70,9 @@ export function ViewReadout({
   camera,
   hoverRef,
   subscribeHover,
-}: {
-  camera: Camera;
-  hoverRef: MutableRefObject<Cell | null>;
-  subscribeHover: (fn: () => void) => () => void;
-}) {
+}
+
+) {
   const format = () => {
     const c = hoverRef.current ?? {
       x: Math.floor(camera.cx),
@@ -98,7 +95,7 @@ export function ViewReadout({
     };
   }, [camera, subscribeHover]);
 
-  const zoom = (f: number) => {
+  const zoom = (f) => {
     sfx.click();
     camera.zoomAt(camera.viewW / 2, camera.viewH / 2, f);
   };
