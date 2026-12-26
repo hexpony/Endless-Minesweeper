@@ -5,15 +5,11 @@ import { loadSave, patchSave, subscribeSave } from "../game/storage";
 import { cn } from "../utils/cn";
 import { Modal } from "./Modal";
 
-interface Props {
-  onClose: () => void;
-}
-
 const LONG_PRESS_OPTIONS = [
   { label: "Fast (260ms)", ms: 260 },
   { label: "Normal (350ms)", ms: 350 },
   { label: "Slow (480ms)", ms: 480 },
-] as const;
+] ;
 
 function ToggleRow({
   icon,
@@ -21,13 +17,9 @@ function ToggleRow({
   description,
   checked,
   onToggle,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  checked: boolean;
-  onToggle: () => void;
-}) {
+}
+
+) {
   return (
     <button
       type="button"
@@ -67,14 +59,14 @@ function ToggleRow({
 export function SettingsPanel() {
   const save = useSyncExternalStore(subscribeSave, loadSave);
 
-  const setMusic = (val: number) => {
+  const setMusic = (val) => {
     sfx.unlock();
     sfx.setMusicVolume(val);
     patchSave({ musicVolume: val, muted: val === 0 && save.sfxVolume === 0 });
     if (val > 0 && sfx.muted) sfx.muted = false;
   };
 
-  const setSfxVol = (val: number) => {
+  const setSfxVol = (val) => {
     sfx.unlock();
     sfx.setSfxVolume(val);
     patchSave({ sfxVolume: val, muted: val === 0 && save.musicVolume === 0 });
@@ -214,7 +206,7 @@ export function SettingsPanel() {
   );
 }
 
-export function SettingsModal({ onClose }: Props) {
+export function SettingsModal({ onClose }) {
   return (
     <Modal onClose={onClose} labelledBy="settings-title" className="max-w-md">
       <div className="flex items-center justify-between border-b-2 border-[#16191f] bg-[#20242b] px-5 py-3.5">

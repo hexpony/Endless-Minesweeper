@@ -1,43 +1,28 @@
-import { CUSTOM_LIMITS, DEFAULT_CUSTOM, DIFFICULTIES, type CustomDifficulty, type DifficultyId } from "./config";
+import { CUSTOM_LIMITS, DEFAULT_CUSTOM, DIFFICULTIES } from "./config";
 import { dbGetState, dbPutState } from "./db";
 
 const KEY = "endless-minesweeper:v1";
 
-export interface SaveData {
-  best: Partial<Record<DifficultyId, number>>;
-  bestCleared: Partial<Record<DifficultyId, number>>;
-  games: number;
-  muted: boolean;
-  difficulty: DifficultyId;
-  customDifficulty: CustomDifficulty;
-  musicVolume: number;
-  sfxVolume: number;
-  haptics: boolean;
-  reduceMotion: boolean;
-  highContrast: boolean;
-  longPressMs: number;
-}
-
-const clamp01 = (v: unknown, fallback: number) =>
+const clamp01 = (v, fallback) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+const isRecord = (v) =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-const VALID_DIFFICULTIES = new Set<string>(DIFFICULTIES.map((d) => d.id));
+const VALID_DIFFICULTIES = new Set(DIFFICULTIES.map((d) => d.id));
 
-function sanitizeScoreMap(raw: unknown): Partial<Record<DifficultyId, number>> {
+function sanitizeScoreMap(raw) {
   if (!isRecord(raw)) return {};
-  const out: Partial<Record<DifficultyId, number>> = {};
+  const out = {};
   for (const [k, v] of Object.entries(raw)) {
     if (VALID_DIFFICULTIES.has(k) && typeof v === "number" && Number.isFinite(v) && v >= 0) {
-      out[k as DifficultyId] = Math.floor(v);
+      out[k ] = Math.floor(v);
     }
   }
   return out;
 }
 
-const defaults = (): SaveData => ({
+const defaults = () => ({
   best: {},
   bestCleared: {},
   games: 0,
@@ -52,15 +37,15 @@ const defaults = (): SaveData => ({
   longPressMs: 350,
 });
 
-export function normalizeSave(raw: unknown): SaveData {
+export function normalizeSave(raw) {
   const base = defaults();
   if (!isRecord(raw)) return base;
   const lp = raw.longPressMs;
   const diff = typeof raw.difficulty === "string" && VALID_DIFFICULTIES.has(raw.difficulty)
-    ? (raw.difficulty as DifficultyId)
+    ? (raw.difficulty )
     : base.difficulty;
   const custom = isRecord(raw.customDifficulty) ? raw.customDifficulty : {};
-  const customValue = (key: keyof CustomDifficulty) => {
+  const customValue = (key) => {
     const value = custom[key];
     const { min, max } = CUSTOM_LIMITS[key];
     return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
@@ -86,10 +71,10 @@ export function normalizeSave(raw: unknown): SaveData {
   };
 }
 
-let cached: SaveData | null = null;
-const listeners = new Set<() => void>();
+let cached = null;
+const listeners = new Set();
 
-export function loadSave(): SaveData {
+export function loadSave() {
   if (cached) return cached;
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
@@ -100,7 +85,7 @@ export function loadSave(): SaveData {
   return cached;
 }
 
-export function patchSave(patch: Partial<SaveData>): SaveData {
+export function patchSave(patch) {
   const next = normalizeSave({ ...loadSave(), ...patch });
   cached = next;
   try {
@@ -116,8 +101,8 @@ export function patchSave(patch: Partial<SaveData>): SaveData {
 }
 
 /** Hydrate from IndexedDB on startup (critical for WebView EXE/APK persistence). */
-export async function hydrateSaveFromDb(): Promise<void> {
-  const dbRaw = await dbGetState<Partial<SaveData>>("save");
+export async function hydrateSaveFromDb() {
+  const dbRaw = await dbGetState("save");
   if (!dbRaw) {
     // Seed IndexedDB from current localStorage state on first run
     void dbPutState("save", loadSave());
@@ -125,8 +110,8 @@ export async function hydrateSaveFromDb(): Promise<void> {
   }
   const dbSave = normalizeSave(dbRaw);
   const local = loadSave();
-  const mergedBest: Partial<Record<DifficultyId, number>> = { ...local.best };
-  const mergedCleared: Partial<Record<DifficultyId, number>> = { ...local.bestCleared };
+  const mergedBest = { ...local.best };
+  const mergedCleared = { ...local.bestCleared };
   for (const d of DIFFICULTIES) {
     const b = Math.max(local.best[d.id] ?? 0, dbSave.best[d.id] ?? 0);
     if (b > 0) mergedBest[d.id] = b;
@@ -152,7 +137,7 @@ export async function hydrateSaveFromDb(): Promise<void> {
   listeners.forEach((fn) => fn());
 }
 
-export function subscribeSave(fn: () => void) {
+export function subscribeSave(fn) {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);

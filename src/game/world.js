@@ -21,19 +21,19 @@ export const EXPLODED = 3;
 export const FOG_RADIUS = 3;
 
 export class Chunk {
-  readonly cx: number;
-  readonly cy: number;
+  cx;
+  cy;
   /** HIDDEN / REVEALED / FLAGGED / EXPLODED */
-  readonly state = new Uint8Array(CELLS);
+  state = new Uint8Array(CELLS);
   /** Cached neighbouring-mine count for revealed cells. */
-  readonly num = new Uint8Array(CELLS);
+  num = new Uint8Array(CELLS);
   /** Fog level 0..FOG_RADIUS+1 (higher = closer to explored area). */
-  readonly fog = new Uint8Array(CELLS);
+  fog = new Uint8Array(CELLS);
   /** Time at which a cell was revealed (drives the reveal animation). */
-  readonly stamp = new Float32Array(CELLS);
+  stamp = new Float32Array(CELLS);
   revealed = 0;
 
-  constructor(cx: number, cy: number) {
+  constructor(cx, cy) {
     this.cx = cx;
     this.cy = cy;
   }
@@ -42,11 +42,11 @@ export class Chunk {
 // Safe 50-bit integer key for chunk coordinates in [-16_777_216, 16_777_215]
 const KEY_BIAS = 0x1000000;
 const KEY_STRIDE = 0x2000000;
-export const chunkKey = (cx: number, cy: number) =>
+export const chunkKey = (cx, cy) =>
   (cx + KEY_BIAS) * KEY_STRIDE + (cy + KEY_BIAS);
 
 /** Fast deterministic 2D hash -> [0, 1). */
-function hash01(x: number, y: number, s: number): number {
+function hash01(x, y, s) {
   let h = (2166136261 ^ s) >>> 0;
   h = (h ^ Math.imul(x, 374761393)) >>> 0;
   h = Math.imul(h, 2654435761) >>> 0;
@@ -61,7 +61,7 @@ function hash01(x: number, y: number, s: number): number {
 }
 
 /** Turn any text into a stable 32-bit seed. */
-export function seedFromString(text: string): number {
+export function seedFromString(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -73,14 +73,7 @@ export function seedFromString(text: string): number {
   return h >>> 0;
 }
 
-export interface FloodResult {
-  cells: number;
-  points: number;
-  maxDist: number;
-  capped: boolean;
-}
-
-const NEIGHBORS: ReadonlyArray<readonly [number, number]> = [
+const NEIGHBORS = [
   [-1, -1],
   [0, -1],
   [1, -1],
@@ -92,17 +85,17 @@ const NEIGHBORS: ReadonlyArray<readonly [number, number]> = [
 ];
 
 export class World {
-  readonly seed: number;
-  readonly density: number;
-  readonly chunks = new Map<number, Chunk>();
+  seed;
+  density;
+  chunks = new Map();
   revealedTotal = 0;
   flagsTotal = 0;
 
-  private safe: { x: number; y: number } | null = null;
-  private lastKey = -1;
-  private lastChunk: Chunk | null = null;
+  safe = null;
+  lastKey = -1;
+  lastChunk = null;
 
-  constructor(seed: number, density: number) {
+  constructor(seed, density) {
     this.seed = seed;
     this.density = density;
   }
@@ -112,23 +105,23 @@ export class World {
   }
 
   /** Guarantee a 3x3 mine-free zone (used for the very first click). */
-  setSafeZone(x: number, y: number) {
+  setSafeZone(x, y) {
     this.safe = { x, y };
   }
 
-  isMine(x: number, y: number): boolean {
+  isMine(x, y) {
     const s = this.safe;
     if (s && Math.abs(x - s.x) <= 1 && Math.abs(y - s.y) <= 1) return false;
     return hash01(x, y, this.seed) < this.density;
   }
 
-  countAround(x: number, y: number): number {
+  countAround(x, y) {
     let n = 0;
     for (const [dx, dy] of NEIGHBORS) if (this.isMine(x + dx, y + dy)) n++;
     return n;
   }
 
-  getChunk(cx: number, cy: number): Chunk | undefined {
+  getChunk(cx, cy) {
     const k = chunkKey(cx, cy);
     if (k === this.lastKey && this.lastChunk) return this.lastChunk;
     const c = this.chunks.get(k);
@@ -139,7 +132,7 @@ export class World {
     return c;
   }
 
-  private ensureChunk(cx: number, cy: number): Chunk {
+  ensureChunk(cx, cy) {
     const k = chunkKey(cx, cy);
     if (k === this.lastKey && this.lastChunk) return this.lastChunk;
     let c = this.chunks.get(k);
@@ -152,19 +145,19 @@ export class World {
     return c;
   }
 
-  getState(x: number, y: number): number {
+  getState(x, y) {
     const c = this.getChunk(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
     if (!c) return HIDDEN;
     return c.state[((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK)];
   }
 
-  getNumber(x: number, y: number): number {
+  getNumber(x, y) {
     const c = this.getChunk(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
     if (!c) return 0;
     return c.num[((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK)];
   }
 
-  private markFog(x: number, y: number) {
+  markFog(x, y) {
     const R = FOG_RADIUS;
     const lx = x & CHUNK_MASK;
     const ly = y & CHUNK_MASK;
@@ -196,7 +189,7 @@ export class World {
   }
 
   /** Reveal one (known safe, hidden) cell and return its number. */
-  private revealOne(x: number, y: number, stamp: number): number {
+  revealOne(x, y, stamp) {
     const c = this.ensureChunk(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
     const i = ((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK);
     const n = this.countAround(x, y);
@@ -215,17 +208,17 @@ export class World {
    * the player can simply click again to keep opening it.
    */
   flood(
-    x: number,
-    y: number,
-    now: number,
-    waveMs: number,
+    x,
+    y,
+    now,
+    waveMs,
     limit = 6000,
-  ): FloodResult {
-    const res: FloodResult = { cells: 0, points: 0, maxDist: 0, capped: false };
-    const queue: number[] = [];
+  ) {
+    const res = { cells: 0, points: 0, maxDist: 0, capped: false };
+    const queue = [];
     let head = 0;
 
-    const open = (cx: number, cy: number) => {
+    const open = (cx, cy) => {
       const n = this.revealOne(cx, cy, now + Math.hypot(cx - x, cy - y) * waveMs);
       res.cells++;
       res.points += 1 + n;
@@ -253,7 +246,7 @@ export class World {
   }
 
   /** Mark a mine as exploded. */
-  explode(x: number, y: number, stamp: number) {
+  explode(x, y, stamp) {
     const c = this.ensureChunk(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
     const i = ((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK);
     c.state[i] = EXPLODED;
@@ -263,7 +256,7 @@ export class World {
   }
 
   /** Returns true when a flag was placed, false when removed, null if impossible. */
-  toggleFlag(x: number, y: number, stamp = 0): boolean | null {
+  toggleFlag(x, y, stamp = 0) {
     const c = this.ensureChunk(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
     const i = ((y & CHUNK_MASK) << CHUNK_SHIFT) | (x & CHUNK_MASK);
     const s = c.state[i];
@@ -283,7 +276,7 @@ export class World {
   }
 
   /** Flags (and exploded mines, which count as known) around a cell. */
-  flagsAround(x: number, y: number): number {
+  flagsAround(x, y) {
     let n = 0;
     for (const [dx, dy] of NEIGHBORS) {
       const s = this.getState(x + dx, y + dy);

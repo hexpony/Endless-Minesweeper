@@ -16,33 +16,31 @@ import gameOver from "./audio/gameOver.mp3?inline";
 import win from "./audio/win.mp3?inline";
 import record from "./audio/record.mp3?inline";
 
-export type MusicMode = "menu" | "playing" | "over";
-
 const assets = { menu, playing0, playing1, playing2, over, click, reveal, revealMany, revealLarge, chord, flag, unflag, boom, gameOver, win, record };
-type Sound = keyof typeof assets;
+
 const comboScale = [65, 67, 69, 72, 74, 77, 79, 81, 84, 86, 89];
 
 class AudioEngine {
-  private ctx: AudioContext | null = null;
-  private musicGain: GainNode | null = null;
-  private duckGain: GainNode | null = null;
-  private sfxGain: GainNode | null = null;
-  private buffers = new Map<Sound, AudioBuffer>();
-  private loading = new Map<Sound, Promise<void>>();
-  private pendingSfx = new Set<Sound>();
-  private music: AudioBufferSourceNode | null = null;
-  private trackGain: GainNode | null = null;
-  private musicName: Sound | null = null;
-  private musicStarted = 0;
-  private musicOffset = 0;
-  private unlocked = false;
-  private _muted: boolean;
-  private _musicVol: number;
-  private _sfxVol: number;
-  private _mode: MusicMode = "menu";
-  private _tension = 0;
-  private combo = 0;
-  private lastRevealAt = -10;
+  ctx = null;
+  musicGain = null;
+  duckGain = null;
+  sfxGain = null;
+  buffers = new Map();
+  loading = new Map();
+  pendingSfx = new Set();
+  music = null;
+  trackGain = null;
+  musicName = null;
+  musicStarted = 0;
+  musicOffset = 0;
+  unlocked = false;
+  _muted;
+  _musicVol;
+  _sfxVol;
+  _mode = "menu";
+  _tension = 0;
+  combo = 0;
+  lastRevealAt = -10;
 
   constructor() {
     const save = loadSave();
@@ -64,30 +62,30 @@ class AudioEngine {
   }
 
   get muted() { return this._muted; }
-  set muted(value: boolean) {
+  set muted(value) {
     this._muted = value;
     this.syncBusGains();
     if (value) this.stopMusic();
     else if (this.unlocked) { this.ensureContext(); void this.resumeAndStart(); }
   }
   get musicVolume() { return this._musicVol; }
-  setMusicVolume(value: number) {
+  setMusicVolume(value) {
     this._musicVol = Math.min(1, Math.max(0, value));
     this.syncBusGains();
     if (!this._musicVol) this.stopMusic();
     else if (this.unlocked && !this._muted) void this.resumeAndStart();
   }
   get sfxVolume() { return this._sfxVol; }
-  setSfxVolume(value: number) {
+  setSfxVolume(value) {
     this._sfxVol = Math.min(1, Math.max(0, value));
     this.syncBusGains();
   }
-  setMusicMode(mode: MusicMode) { this._mode = mode; this.startMusic(); }
-  setTension(level: number) { this._tension = Math.min(2, Math.max(0, Math.floor(level))); this.startMusic(); }
+  setMusicMode(mode) { this._mode = mode; this.startMusic(); }
+  setTension(level) { this._tension = Math.min(2, Math.max(0, Math.floor(level))); this.startMusic(); }
 
-  private ensureContext() {
+  ensureContext() {
     if (this.ctx || typeof window === "undefined") return this.ctx;
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctor = window.AudioContext ?? (window ).webkitAudioContext;
     if (!Ctor) return null;
     try {
       const ctx = new Ctor();
@@ -105,14 +103,14 @@ class AudioEngine {
     return this.ctx;
   }
 
-  private load(name: Sound) {
+  load(name) {
     let loading = this.loading.get(name);
     if (!loading) {
       loading = (async () => {
         try {
           const response = await fetch(assets[name]);
           if (!response.ok) throw new Error(`Audio asset: ${name}`);
-          this.buffers.set(name, await this.ctx!.decodeAudioData(await response.arrayBuffer()));
+          this.buffers.set(name, await this.ctx.decodeAudioData(await response.arrayBuffer()));
         } catch (error) { console.warn(`Unable to load audio: ${name}`, error); }
         finally { this.loading.delete(name); }
       })();
@@ -121,7 +119,7 @@ class AudioEngine {
     return loading;
   }
 
-  private syncBusGains() {
+  syncBusGains() {
     if (!this.ctx || !this.musicGain || !this.sfxGain) return;
     const now = this.ctx.currentTime;
     this.musicGain.gain.setTargetAtTime(this._muted ? 0 : this._musicVol ** 2, now, 0.08);
@@ -134,7 +132,7 @@ class AudioEngine {
     if (this.ensureContext()) void this.resumeAndStart();
   }
 
-  private async resumeAndStart() {
+  async resumeAndStart() {
     const ctx = this.ctx;
     if (!ctx || document.hidden || this._muted) return;
     try {
@@ -143,9 +141,9 @@ class AudioEngine {
     } catch { /* The browser may require another user gesture. */ }
   }
 
-  private stopMusic(fade = false) {
+  stopMusic(fade = false) {
     if (!this.music || !this.ctx) return;
-    this.musicOffset = (this.musicOffset + this.ctx.currentTime - this.musicStarted) % this.music.buffer!.duration;
+    this.musicOffset = (this.musicOffset + this.ctx.currentTime - this.musicStarted) % this.music.buffer.duration;
     if (fade && this.trackGain) {
       const source = this.music;
       const gain = this.trackGain;
@@ -166,15 +164,15 @@ class AudioEngine {
     this.musicName = null;
   }
 
-  private startMusic() {
+  startMusic() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running" || document.hidden || this._muted || !this._musicVol || !this.musicGain) return;
-    const name: Sound = this._mode === "playing" ? (["playing0", "playing1", "playing2"] as const)[this._tension] : this._mode;
+    const name = this._mode === "playing" ? (["playing0", "playing1", "playing2"] )[this._tension] : this._mode;
     if (this.musicName === name) return;
     const buffer = this.buffers.get(name);
     if (!buffer) {
       void this.load(name).then(() => {
-        const desired = this._mode === "playing" ? (["playing0", "playing1", "playing2"] as const)[this._tension] : this._mode;
+        const desired = this._mode === "playing" ? (["playing0", "playing1", "playing2"] )[this._tension] : this._mode;
         if (name !== desired || this._muted || !this._musicVol || document.hidden) this.buffers.delete(name);
         else if (this.buffers.has(name)) this.startMusic();
       });
@@ -196,7 +194,7 @@ class AudioEngine {
     this.musicName = name;
   }
 
-  private play(name: Sound, rate = 1) {
+  play(name, rate = 1) {
     if (this._muted || !this._sfxVol || !this.unlocked) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || document.hidden) return;
@@ -223,7 +221,7 @@ class AudioEngine {
     })();
   }
 
-  private duckMusic(hold: number) {
+  duckMusic(hold) {
     if (!this.ctx || !this.duckGain) return;
     const now = this.ctx.currentTime;
     this.duckGain.gain.cancelScheduledValues(now);
@@ -231,7 +229,7 @@ class AudioEngine {
     this.duckGain.gain.setTargetAtTime(1, now + hold, 0.25);
   }
   click() { this.play("click"); }
-  reveal(cells: number) {
+  reveal(cells) {
     if (this._muted || !this._sfxVol || !this.ctx) return;
     const now = this.ctx.currentTime;
     this.combo = now - this.lastRevealAt < 1.4 ? this.combo + 1 : 0;

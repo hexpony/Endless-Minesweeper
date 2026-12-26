@@ -7,19 +7,18 @@ import { HIDDEN, REVEALED, World } from "../game/world";
 export function MenuBackdrop({
   reduceMotion,
   highContrast,
-}: {
-  reduceMotion: boolean;
-  highContrast: boolean;
-}) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+}
+
+) {
+  const wrapRef = useRef(null);
+  const canvasRef = useRef(null);
   const live = useRef({ reduceMotion, highContrast });
   live.current = { reduceMotion, highContrast };
 
   useEffect(() => {
-    const wrap = wrapRef.current!;
-    const canvas = canvasRef.current!;
-    const ctx = canvas.getContext("2d")!;
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
     const world = new World((Math.random() * 1e9) >>> 0, 0.15);
     const cam = new Camera();
     cam.size = cam.target = 38;
@@ -44,9 +43,9 @@ export function MenuBackdrop({
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
 
-    const rand = (n: number) => Math.floor(Math.random() * n);
+    const rand = (n) => Math.floor(Math.random() * n);
 
-    const act = (now: number) => {
+    const act = (now) => {
       const cols = Math.ceil(cam.viewW / cam.size);
       const rows = Math.ceil(cam.viewH / cam.size);
       const left = Math.floor(cam.cx - cols / 2);
@@ -72,7 +71,7 @@ export function MenuBackdrop({
       }
     };
 
-    const draw = (now: number) => {
+    const draw = (now) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       renderWorld(ctx, world, cam, {
         now,
@@ -84,7 +83,7 @@ export function MenuBackdrop({
       });
     };
 
-    const frame = (now: number) => {
+    const frame = (now) => {
       if (disposed) return;
       const dt = Math.min(64, now - last);
       last = now;

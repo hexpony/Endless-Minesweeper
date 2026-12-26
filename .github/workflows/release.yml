@@ -19,7 +19,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx tsc --noEmit
       - run: npm run build
       - name: Package web bundle
         run: |

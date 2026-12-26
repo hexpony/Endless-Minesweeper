@@ -1,20 +1,11 @@
 import { Bomb, Eye, Home, RefreshCw, RotateCcw, Trophy, X } from "lucide-react";
-import type { ReactNode } from "react";
+
 import { sfx } from "../game/audio";
-import type { Game, Snapshot } from "../game/game";
+
 import { fmtNum, fmtTime } from "../utils/format";
 import { Modal } from "./Modal";
 
-interface Props {
-  game: Game;
-  snap: Snapshot;
-  onNewRound: () => void;
-  onRetrySeed: () => void;
-  onSpectate: () => void;
-  onMenu: () => void;
-}
-
-function StatCell({ label, value }: { label: string; value: ReactNode }) {
+function StatCell({ label, value }) {
   return (
     <div className="lcd-well rounded-[5px] px-3 py-2">
       <div className="text-[12px] font-semibold text-muted">{label}</div>
@@ -23,7 +14,7 @@ function StatCell({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function GameOverModal({ game, snap, onNewRound, onRetrySeed, onSpectate, onMenu }: Props) {
+export function GameOverModal({ game, snap, onNewRound, onRetrySeed, onSpectate, onMenu }) {
   const d = game.difficulty;
   return (
     <Modal onClose={onSpectate} dismissOnBackdrop={false} labelledBy="over-title" className="max-w-md">

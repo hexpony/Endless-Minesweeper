@@ -1,58 +1,34 @@
-import type { Difficulty } from "./config";
 import { recordRun } from "./db";
 import { loadSave, patchSave } from "./storage";
 import { HIDDEN, REVEALED, World, seedFromString } from "./world";
 
-export type Status = "ready" | "playing" | "over";
-
-export type GameEvent =
-  | { type: "reveal"; cells: number; x: number; y: number; points: number }
-  | { type: "chord"; cells: number; x: number; y: number; points: number }
-  | { type: "flag"; placed: boolean; x: number; y: number }
-  | { type: "boom"; x: number; y: number; livesLeft: number }
-  | { type: "gameover"; record: boolean };
-
-export interface Snapshot {
-  status: Status;
-  running: boolean;
-  score: number;
-  best: number;
-  revealed: number;
-  flags: number;
-  lives: number;
-  maxLives: number;
-  minesHit: number;
-  maxDist: number;
-  record: boolean;
-}
-
 const WAVE_MS = 28;
 
 export class Game {
-  readonly world: World;
-  readonly difficulty: Difficulty;
-  readonly seedLabel: string;
+  world;
+  difficulty;
+  seedLabel;
 
-  status: Status = "ready";
+  status = "ready";
   score = 0;
-  lives: number;
+  lives;
   minesHit = 0;
   maxDist = 0;
   record = false;
-  explodedAt: { x: number; y: number; at: number } | null = null;
+  explodedAt = null;
   /** Bumped on every change so the render loop knows to repaint. */
   version = 0;
-  onEvent: ((e: GameEvent) => void) | null = null;
+  onEvent = null;
 
-  private listeners = new Set<() => void>();
-  private snap: Snapshot;
-  private best: number;
-  private startedAt = 0;
-  private accumulated = 0;
-  private running = false;
-  private committed = false;
+  listeners = new Set();
+  snap;
+  best;
+  startedAt = 0;
+  accumulated = 0;
+  running = false;
+  committed = false;
 
-  constructor(difficulty: Difficulty, seedLabel: string) {
+  constructor(difficulty, seedLabel) {
     this.difficulty = difficulty;
     this.seedLabel = seedLabel;
     this.world = new World(seedFromString(seedLabel), difficulty.density);
@@ -62,7 +38,7 @@ export class Game {
   }
 
   // ---- store plumbing (useSyncExternalStore) ----
-  subscribe = (fn: () => void) => {
+  subscribe = (fn) => {
     this.listeners.add(fn);
     return () => {
       this.listeners.delete(fn);
@@ -71,7 +47,7 @@ export class Game {
 
   getSnapshot = () => this.snap;
 
-  private makeSnapshot(): Snapshot {
+  makeSnapshot() {
     return {
       status: this.status,
       running: this.running,
@@ -87,18 +63,18 @@ export class Game {
     };
   }
 
-  private changed() {
+  changed() {
     this.version++;
     this.snap = this.makeSnapshot();
     this.listeners.forEach((l) => l());
   }
 
-  private emit(e: GameEvent) {
+  emit(e) {
     this.onEvent?.(e);
   }
 
   // ---- timer ----
-  elapsed(): number {
+  elapsed() {
     return this.accumulated + (this.running ? performance.now() - this.startedAt : 0);
   }
 
@@ -117,21 +93,21 @@ export class Game {
   }
 
   // ---- actions ----
-  private begin(x: number, y: number) {
+  begin(x, y) {
     this.world.setSafeZone(x, y);
     this.status = "playing";
     this.startedAt = performance.now();
     this.running = true;
   }
 
-  private addPoints(points: number, maxDist: number): number {
+  addPoints(points, maxDist) {
     const gained = points * this.difficulty.multiplier;
     this.score += gained;
     if (maxDist > this.maxDist) this.maxDist = maxDist;
     return gained;
   }
 
-  private hitMine(x: number, y: number) {
+  hitMine(x, y) {
     const now = performance.now();
     this.world.explode(x, y, now);
     this.explodedAt = { x, y, at: now };
@@ -142,7 +118,7 @@ export class Game {
   }
 
   /** Left action: dig a hidden cell, or chord on a revealed number. */
-  reveal(x: number, y: number) {
+  reveal(x, y) {
     if (this.status === "over") return;
     const s = this.world.getState(x, y);
     if (s === REVEALED) {
@@ -163,7 +139,7 @@ export class Game {
     this.changed();
   }
 
-  chord(x: number, y: number) {
+  chord(x, y) {
     if (this.status === "over") return;
     if (this.world.getState(x, y) !== REVEALED) return;
     const n = this.world.getNumber(x, y);
@@ -192,7 +168,7 @@ export class Game {
     this.changed();
   }
 
-  toggleFlag(x: number, y: number) {
+  toggleFlag(x, y) {
     if (this.status === "over") return;
     const placed = this.world.toggleFlag(x, y, performance.now());
     if (placed === null) return;
@@ -235,7 +211,7 @@ export class Game {
     }
   }
 
-  private finish() {
+  finish() {
     if (this.status === "over") return;
     this.running = false;
     this.accumulated += this.startedAt ? performance.now() - this.startedAt : 0;
@@ -254,7 +230,7 @@ export class Game {
     if (this.status !== "ready") this.commit();
   }
 
-  isOver(): boolean {
+  isOver() {
     return this.status === "over";
   }
 }

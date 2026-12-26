@@ -3,18 +3,12 @@ import { GameScreen } from "./components/GameScreen";
 import { StartMenu } from "./components/StartMenu";
 import hexPonyLogo from "./assets/hexpony.svg";
 import { sfx } from "./game/audio";
-import type { Difficulty } from "./game/config";
+
 import { randomSeedLabel } from "./game/seed";
 import { hydrateSaveFromDb, loadSave, subscribeSave } from "./game/storage";
 
-interface Session {
-  id: number;
-  difficulty: Difficulty;
-  seed: string;
-}
-
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
   const save = useSyncExternalStore(subscribeSave, loadSave);
 

@@ -2,27 +2,17 @@ import { Home, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sfx } from "../game/audio";
 import { Camera } from "../game/camera";
-import { defaultCellSize, getBoardPalette, type Difficulty } from "../game/config";
-import { Game, type GameEvent } from "../game/game";
+import { defaultCellSize, getBoardPalette } from "../game/config";
+import { Game } from "../game/game";
 import { EffectsPool } from "../game/renderer";
 import { loadSave, patchSave, subscribeSave } from "../game/storage";
 import { MobileZoomControls, ToolSwitch, ViewReadout } from "./Controls";
-import { GameCanvas, type Cell, type Tool } from "./GameCanvas";
+import { GameCanvas } from "./GameCanvas";
 import { GameOverModal } from "./GameOverModal";
 import { HelpModal } from "./HelpModal";
 import { HudButtons, StatsBar } from "./Hud";
 import { Minimap } from "./Minimap";
 import { PauseModal } from "./PauseModal";
-
-interface Props {
-  difficulty: Difficulty;
-  seedLabel: string;
-  onNewRound: () => void;
-  onRetrySeed: () => void;
-  onMenu: () => void;
-}
-
-type Overlay = "none" | "pause" | "help" | "over";
 
 function useCoarsePointer() {
   const [coarse, setCoarse] = useState(() => window.matchMedia("(pointer: coarse)").matches);
@@ -35,19 +25,19 @@ function useCoarsePointer() {
   return coarse;
 }
 
-export function GameScreen({ difficulty, seedLabel, onNewRound, onRetrySeed, onMenu }: Props) {
+export function GameScreen({ difficulty, seedLabel, onNewRound, onRetrySeed, onMenu }) {
   const save = useSyncExternalStore(subscribeSave, loadSave);
   const coarse = useCoarsePointer();
 
   const [game] = useState(() => new Game(difficulty, seedLabel));
   const [camera] = useState(() => new Camera());
   const [effects] = useState(() => new EffectsPool());
-  const hoverRef = useRef<Cell | null>(null);
-  const hoverListeners = useRef(new Set<() => void>());
+  const hoverRef = useRef(null);
+  const hoverListeners = useRef(new Set());
   const snap = useSyncExternalStore(game.subscribe, game.getSnapshot);
 
-  const [overlay, setOverlay] = useState<Overlay>("none");
-  const [tool, setTool] = useState<Tool>("dig");
+  const [overlay, setOverlay] = useState("none");
+  const [tool, setTool] = useState("dig");
   const [hurt, setHurt] = useState(false);
 
   const overlayRef = useRef(overlay);
@@ -55,7 +45,7 @@ export function GameScreen({ difficulty, seedLabel, onNewRound, onRetrySeed, onM
   const saveRef = useRef(save);
   saveRef.current = save;
 
-  const subscribeHover = useCallback((fn: () => void) => {
+  const subscribeHover = useCallback((fn) => {
     hoverListeners.current.add(fn);
     return () => {
       hoverListeners.current.delete(fn);
@@ -83,7 +73,7 @@ export function GameScreen({ difficulty, seedLabel, onNewRound, onRetrySeed, onM
   useEffect(() => {
     let overTimer = 0;
     let hurtTimer = 0;
-    game.onEvent = (e: GameEvent) => {
+    game.onEvent = (e) => {
       const s = saveRef.current;
       const pal = getBoardPalette(s.highContrast);
       switch (e.type) {
@@ -147,9 +137,9 @@ export function GameScreen({ difficulty, seedLabel, onNewRound, onRetrySeed, onM
   }, [game]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e) => {
       if ((e.key === "Escape" || e.key.toLowerCase() === "p") && !e.repeat && overlayRef.current === "none") {
-        const t = e.target as HTMLElement | null;
+        const t = e.target ;
         if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
         e.preventDefault();
         pause();

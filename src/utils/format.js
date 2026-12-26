@@ -1,6 +1,6 @@
-export const fmtNum = (n: number) => n.toLocaleString("en-US");
+export const fmtNum = (n) => n.toLocaleString("en-US");
 
-export function fmtTime(ms: number): string {
+export function fmtTime(ms) {
   const total = Math.floor(ms / 1000);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);

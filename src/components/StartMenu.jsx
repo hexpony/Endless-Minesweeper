@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { sfx } from "../game/audio";
-import { CUSTOM_LIMITS, DIFFICULTIES, getDifficulty, type Difficulty, type DifficultyId } from "../game/config";
+import { CUSTOM_LIMITS, DIFFICULTIES, getDifficulty } from "../game/config";
 import { randomSeedLabel } from "../game/seed";
 import { loadSave, patchSave, subscribeSave } from "../game/storage";
 import { HelpModal } from "./HelpModal";
@@ -20,19 +20,15 @@ import { MineIcon } from "./Logo";
 import { MenuBackdrop } from "./MenuBackdrop";
 import { SettingsModal } from "./SettingsModal";
 
-interface Props {
-  onPlay: (difficulty: Difficulty, seedLabel: string) => void;
-}
+const fmt = (n) => n.toLocaleString("en-US");
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-
-export function StartMenu({ onPlay }: Props) {
+export function StartMenu({ onPlay }) {
   const save = useSyncExternalStore(subscribeSave, loadSave);
-  const [difficulty, setDifficulty] = useState<DifficultyId>(save.difficulty);
+  const [difficulty, setDifficulty] = useState(save.difficulty);
   const [customDifficulty, setCustomDifficulty] = useState(save.customDifficulty);
   const [seedText, setSeedText] = useState("");
-  const [modal, setModal] = useState<"none" | "help" | "settings" | "history">("none");
-  const playRef = useRef<HTMLButtonElement>(null);
+  const [modal, setModal] = useState("none");
+  const playRef = useRef(null);
 
   const selected = getDifficulty(difficulty, customDifficulty);
   const bestScore = save.best[difficulty] ?? 0;
@@ -45,7 +41,7 @@ export function StartMenu({ onPlay }: Props) {
     onPlay(selected, seedText.trim() || randomSeedLabel());
   };
 
-  const pick = (id: DifficultyId) => {
+  const pick = (id) => {
     sfx.unlock();
     sfx.click();
     setDifficulty(id);
@@ -135,7 +131,7 @@ export function StartMenu({ onPlay }: Props) {
               </div>
               {difficulty === "custom" && (
                 <div className="mt-2 grid grid-cols-2 gap-2 text-[13px]">
-                  {(["minePercent", "lives"] as const).map((key) => (
+                  {(["minePercent", "lives"] ).map((key) => (
                     <label key={key} className="lcd-well grid min-w-0 gap-1 rounded-[5px] px-2 py-1">
                       <span className="flex flex-wrap justify-between gap-x-1">
                         {key === "minePercent" ? "Mine density" : "Lives"}

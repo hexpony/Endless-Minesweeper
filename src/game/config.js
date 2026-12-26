@@ -1,26 +1,11 @@
-export type DifficultyId = "easy" | "normal" | "hard" | "insane" | "custom";
-
 export const CUSTOM_LIMITS = {
   minePercent: { min: 5, max: 35 },
   lives: { min: 1, max: 5 },
 };
 
 export const DEFAULT_CUSTOM = { minePercent: 15, lives: 3 };
-export type CustomDifficulty = typeof DEFAULT_CUSTOM;
 
-export interface Difficulty {
-  id: DifficultyId;
-  name: string;
-  /** Probability that any given cell is a mine. */
-  density: number;
-  lives: number;
-  /** Score multiplier. */
-  multiplier: number;
-  tagline: string;
-  accent: string;
-}
-
-export const DIFFICULTIES: Difficulty[] = [
+export const DIFFICULTIES = [
   {
     id: "easy",
     name: "Easy",
@@ -68,31 +53,13 @@ export const DIFFICULTIES: Difficulty[] = [
   },
 ];
 
-export function getDifficulty(id: DifficultyId, custom = DEFAULT_CUSTOM): Difficulty {
+export function getDifficulty(id, custom = DEFAULT_CUSTOM) {
   const preset = DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[1];
   if (id !== "custom") return preset;
   return { ...preset, density: custom.minePercent / 100, lives: custom.lives };
 }
 
-export interface BoardPalette {
-  base: string;
-  baseGlow: string;
-  gridFaint: string;
-  gridChunk: string;
-  hidden: string;
-  hiddenHi: string;
-  hiddenLo: string;
-  revealedA: string;
-  revealedB: string;
-  revealedZero: string;
-  accent: string;
-  mint: string;
-  danger: string;
-  flag: string;
-  numbers: readonly string[];
-}
-
-export const COLORS: BoardPalette = {
+export const COLORS = {
   base: "#181b20",
   baseGlow: "#1c2026",
   gridFaint: "rgba(176, 183, 195, 0.11)",
@@ -119,7 +86,7 @@ export const COLORS: BoardPalette = {
   ],
 };
 
-export const HIGH_CONTRAST_COLORS: BoardPalette = {
+export const HIGH_CONTRAST_COLORS = {
   base: "#101215",
   baseGlow: "#14171b",
   gridFaint: "rgba(229, 231, 235, 0.18)",
@@ -146,12 +113,12 @@ export const HIGH_CONTRAST_COLORS: BoardPalette = {
   ],
 };
 
-export const getBoardPalette = (highContrast: boolean): BoardPalette =>
+export const getBoardPalette = (highContrast) =>
   highContrast ? HIGH_CONTRAST_COLORS : COLORS;
 
 export const MIN_CELL = 12;
 export const MAX_CELL = 72;
 export const DEFAULT_CELL = 36;
 
-export const minCellSize = (coarse: boolean) => (coarse ? 18 : MIN_CELL);
-export const defaultCellSize = (coarse: boolean) => (coarse ? 44 : DEFAULT_CELL);
+export const minCellSize = (coarse) => (coarse ? 18 : MIN_CELL);
+export const defaultCellSize = (coarse) => (coarse ? 44 : DEFAULT_CELL);

@@ -1,18 +1,7 @@
 import { DEFAULT_CELL, MAX_CELL, MIN_CELL } from "./config";
 
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
-interface Flight {
-  fromX: number;
-  fromY: number;
-  fromSize: number;
-  toX: number;
-  toY: number;
-  toSize: number;
-  t0: number;
-  dur: number;
-}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 /**
  * Camera over an infinite grid.
@@ -34,44 +23,44 @@ export class Camera {
   shakeX = 0;
   shakeY = 0;
 
-  private shakeTime = 0;
-  private lastNow = 0;
-  private anchor: { sx: number; sy: number; wx: number; wy: number } | null = null;
-  private flight: Flight | null = null;
-  private listeners = new Set<() => void>();
+  shakeTime = 0;
+  lastNow = 0;
+  anchor = null;
+  flight = null;
+  listeners = new Set();
 
-  subscribe = (fn: () => void) => {
+  subscribe = (fn) => {
     this.listeners.add(fn);
     return () => {
       this.listeners.delete(fn);
     };
   };
 
-  private emitChange() {
+  emitChange() {
     this.listeners.forEach((fn) => fn());
   }
 
-  resize(w: number, h: number) {
+  resize(w, h) {
     this.viewW = w;
     this.viewH = h;
     this.dirty = true;
     this.emitChange();
   }
 
-  setMinSize(min: number) {
+  setMinSize(min) {
     this.minSize = min;
     if (this.target < min) this.target = min;
     if (this.size < min) this.size = min;
   }
 
-  screenToWorld(sx: number, sy: number) {
+  screenToWorld(sx, sy) {
     return {
       x: this.cx + (sx - this.viewW / 2) / this.size,
       y: this.cy + (sy - this.viewH / 2) / this.size,
     };
   }
 
-  screenToCell(sx: number, sy: number) {
+  screenToCell(sx, sy) {
     const p = this.screenToWorld(sx, sy);
     return { x: Math.floor(p.x), y: Math.floor(p.y) };
   }
@@ -80,12 +69,12 @@ export class Camera {
     this.flight = null;
   }
 
-  addTrauma(amount: number) {
+  addTrauma(amount) {
     this.trauma = clamp(this.trauma + amount, 0, 1);
     this.dirty = true;
   }
 
-  panBy(dxPx: number, dyPx: number) {
+  panBy(dxPx, dyPx) {
     this.flight = null;
     this.cx -= dxPx / this.size;
     this.cy -= dyPx / this.size;
@@ -93,7 +82,7 @@ export class Camera {
     this.emitChange();
   }
 
-  jumpTo(x: number, y: number) {
+  jumpTo(x, y) {
     this.flight = null;
     this.cx = x;
     this.cy = y;
@@ -102,7 +91,7 @@ export class Camera {
   }
 
   /** Keep a cell comfortably inside the viewport (for keyboard/gamepad cursor). */
-  ensureCellVisible(x: number, y: number, marginCells = 2.5) {
+  ensureCellVisible(x, y, marginCells = 2.5) {
     const halfW = this.viewW / (2 * this.size) - marginCells;
     const halfH = this.viewH / (2 * this.size) - marginCells;
     if (halfW <= 0 || halfH <= 0) {
@@ -137,7 +126,7 @@ export class Camera {
   }
 
   /** Smoothly zoom by a factor around a screen point. */
-  zoomAt(sx: number, sy: number, factor: number, immediate = false) {
+  zoomAt(sx, sy, factor, immediate = false) {
     this.flight = null;
     const p = this.screenToWorld(sx, sy);
     this.target = clamp(this.target * factor, this.minSize, MAX_CELL);
@@ -151,14 +140,14 @@ export class Camera {
     this.dirty = true;
   }
 
-  private applyAnchor() {
+  applyAnchor() {
     if (!this.anchor) return;
     const a = this.anchor;
     this.cx = a.wx - (a.sx - this.viewW / 2) / this.size;
     this.cy = a.wy - (a.sy - this.viewH / 2) / this.size;
   }
 
-  flyTo(x: number, y: number, size = this.size, dur = 520) {
+  flyTo(x, y, size = this.size, dur = 520) {
     this.anchor = null;
     this.target = clamp(size, this.minSize, MAX_CELL);
     this.flight = {
@@ -175,7 +164,7 @@ export class Camera {
   }
 
   /** Advance animations & trauma shake. Returns true if camera moved or shook. */
-  update(now: number, reduceMotion = false): boolean {
+  update(now, reduceMotion = false) {
     const dt = this.lastNow ? Math.min(0.064, (now - this.lastNow) / 1000) : 0.016;
     this.lastNow = now;
     let moved = false;
